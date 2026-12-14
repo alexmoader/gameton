@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f3f7">
+  <title>DatsEscape · Карта арены</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <header class="shell header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <div>
+          <div class="brand-name">DatsEscape</div>
+          <h1>Карта арены</h1>
+        </div>
+      </div>
+      <div class="connection">
+        <span class="training">Тренировка</span>
+        <span class="status" id="status" data-state="idle" role="status">Отключено</span>
+        <button type="button" class="button secondary" id="disconnect" hidden>Отключиться</button>
+      </div>
+    </header>
+  </div>
+
+  <main class="shell">
+    <section class="overview" aria-label="Сведения о раунде">
+      <dl class="metrics">
+        <div><dt>Раунд</dt><dd id="round">—</dd></div>
+        <div><dt>Ход</dt><dd id="turn">—</dd></div>
+        <div><dt>До следующего хода</dt><dd id="countdown">—</dd></div>
+      </dl>
+      <div class="connection-info">
+        <form id="connect-form" autocomplete="off">
+          <div class="form-controls">
+            <label for="token">Тренировочный токен</label>
+            <div class="form-row">
+              <input id="token" type="password" placeholder="Введите токен" required maxlength="4096"
+                     autocomplete="off" spellcheck="false" aria-describedby="spawn-note">
+              <button type="submit" class="button primary">Подключиться</button>
+            </div>
+          </div>
+          <p id="spawn-note">Первый запрос может заспавнить отряд в активном раунде.</p>
+        </form>
+        <div class="updates" id="updates" hidden>
+          <p id="last-update"></p>
+          <p id="gap" hidden></p>
+        </div>
+      </div>
+    </section>
+    <p class="notice" id="notice" role="status" hidden></p>
+
+    <div class="dashboard" id="dashboard">
+      <section class="card map-card" id="map-card" aria-labelledby="maze-title">
+        <div class="card-heading map-heading">
+          <div>
+            <h2 id="maze-title">Лабиринт</h2>
+            <p id="explored">Разведано · —</p>
+            <p class="fullscreen-info" id="fullscreen-info"></p>
+          </div>
+          <div class="map-controls">
+            <button type="button" class="button secondary fit" id="fit" disabled>Показать всю разведанную область</button>
+            <div class="zoom-buttons">
+              <button type="button" class="button secondary" id="zoom-out" aria-label="Уменьшить масштаб" disabled>−</button>
+              <button type="button" class="button secondary" id="zoom-in" aria-label="Увеличить масштаб" disabled>+</button>
+            </div>
+            <div class="map-size">
+              <button type="button" class="button secondary" id="map-wide" aria-controls="dashboard" aria-pressed="false">Широкая карта</button>
+              <button type="button" class="button secondary" id="map-fullscreen" aria-controls="map-card">На весь экран</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="history" id="history" aria-label="История ходов" hidden>
+          <div class="history-step">
+            <button type="button" class="button secondary" id="history-prev" aria-label="Предыдущий сохранённый ход">←</button>
+            <button type="button" class="button secondary" id="history-next" aria-label="Следующий сохранённый ход">→</button>
+          </div>
+          <select id="history-round" aria-label="Раунд истории"></select>
+          <input type="range" id="history-slider" min="0" max="0" value="0" aria-label="Сохранённый ход">
+          <output id="history-turn" for="history-slider"></output>
+          <button type="button" class="button secondary" id="history-camera">Камера снимка</button>
+          <button type="button" class="button secondary" id="history-live">К текущему ходу</button>
+        </div>
+
+        <div class="map-view">
+          <canvas id="map" aria-label="Клеточная карта арены. Список своих мышей доступен рядом с картой."></canvas>
+          <div class="map-empty" id="map-empty">
+            <span class="empty-mark" aria-hidden="true"></span>
+            <p id="map-empty-text">Подключитесь, чтобы увидеть арену</p>
+          </div>
+          <div class="map-tooltip" id="tooltip" hidden></div>
+          <div class="coordinates" id="coordinates">x: — · y: —</div>
+          <section class="cell-panel" id="cell-panel" aria-labelledby="cell-title" hidden>
+            <div class="cell-heading">
+              <h3 id="cell-title"></h3>
+              <button type="button" class="button secondary" aria-label="Закрыть сведения о клетке">×</button>
+            </div>
+            <p></p>
+            <div class="cell-objects"></div>
+          </section>
+        </div>
+
+        <ul class="legend" aria-label="Условные обозначения">
+          <li><i class="swatch floor"></i>Проход</li>
+          <li><i class="swatch wall"></i>Стена</li>
+          <li><i class="swatch seen"></i>Разведано ранее</li>
+          <li><i class="swatch unknown"></i>Неизвестно</li>
+          <li><i class="swatch mice"></i>Свои</li>
+          <li><i class="swatch movement" aria-hidden="true">→</i>Последнее перемещение</li>
+          <li><i class="swatch enemy"></i>Противники</li>
+          <li><i class="swatch coins"></i>Монеты</li>
+          <li><i class="swatch cheese"></i>Сыр</li>
+          <li><i class="swatch traps"></i>Шары</li>
+          <li><i class="swatch ball-path"></i>Коридор шара</li>
+          <li><i class="swatch ball-ahead"></i>По направлению шара</li>
+          <li><i class="swatch hatch"></i>Люки</li>
+          <li><i class="swatch teleport"></i>Входы в телепорт</li>
+          <li><i class="swatch trap-event"></i>Место срабатывания</li>
+          <li><i class="swatch bags"></i>Мешки</li>
+          <li><i class="swatch boots"></i>Сапоги</li>
+          <li><i class="swatch belts"></i>Пояса</li>
+          <li><i class="swatch armors"></i>Броня</li>
+          <li><i class="swatch caps"></i>Кепки</li>
+        </ul>
+      </section>
+
+      <aside class="sidebar" aria-label="Отряд и события">
+        <section class="card squad" aria-labelledby="squad-title">
+          <div class="card-heading">
+            <h2 id="squad-title">Наши мыши</h2>
+            <span class="count" id="mouse-count" hidden></span>
+          </div>
+          <div class="card-body">
+            <p class="muted" id="no-mice">Данные появятся после подключения.</p>
+            <ul class="mouse-list" id="mouse-list"></ul>
+            <dl class="mouse-details" id="mouse-details" hidden></dl>
+          </div>
+        </section>
+
+        <section class="card results" aria-labelledby="results-title">
+          <div class="card-heading">
+            <h2 id="results-title">Результаты предыдущего хода</h2>
+          </div>
+          <div class="card-body">
+            <p class="muted" id="no-moves">Нет данных о действиях за предыдущий ход.</p>
+            <ul class="move-list" id="move-list"></ul>
+            <div class="trap-events" id="trap-events" hidden>
+              <h3>События ловушек от сервера</h3>
+              <div id="trap-list"></div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
